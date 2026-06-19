@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SkyFlow | Real-Time Weather Dashboard</title>
+    <!-- Google Fonts: Outfit & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/png" href="logo.png">
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="weather-clear-day"> <!-- Background class dynamically updated by JS -->
+    
+    <!-- Background Blur Decorative Elements -->
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+    
+    <!-- Weather Animated Background Overlay -->
+    <div class="weather-animation-container" id="weatherAnimationContainer"></div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="brand">
+                <img src="logo.png" alt="SkyFlow Logo" class="brand-logo">
+                <h1>SkyFlow</h1>
+            </div>
+            
+            <div class="header-actions">
+                <!-- Unit Toggle -->
+                <div class="unit-toggle-container">
+                    <span class="unit-label">°C</span>
+                    <button class="unit-toggle" id="unitToggle" aria-label="Toggle Temperature Unit">
+                        <span class="unit-toggle-slider"></span>
+                    </button>
+                    <span class="unit-label">°F</span>
+                </div>
+                
+                <!-- Settings Button -->
+                <button class="icon-btn" id="settingsBtn" title="API Settings">
+                    <i data-lucide="settings"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Layout -->
+        <main class="main-layout">
+            <!-- Search & History Section -->
+            <section class="search-section">
+                <div class="search-bar-wrapper">
+                    <div class="search-bar">
+                        <i data-lucide="search" class="search-icon"></i>
+                        <input type="text" id="cityInput" placeholder="Search for a city (e.g. Paris, Tokyo)..." autocomplete="off">
+                        <button class="search-btn" id="searchBtn">Search</button>
+                    </div>
+                    <button class="icon-btn geo-btn" id="geoBtn" title="Use current location">
+                        <i data-lucide="map-pin"></i>
+                    </button>
+                </div>
+
+                <!-- Recent Searches -->
+                <div class="recent-searches-container" id="recentSearchesContainer">
+                    <span class="recent-label">Recents:</span>
+                    <div class="recent-chips" id="recentChips">
+                        <!-- Chips inserted via JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Error Banner -->
+            <div class="error-banner card hidden" id="errorBanner">
+                <i data-lucide="alert-triangle" class="error-icon"></i>
+                <div class="error-content">
+                    <h3>Oops! Something went wrong</h3>
+                    <p id="errorMessage">Unable to fetch weather data. Please check your connection or try another city name.</p>
+                </div>
+                <button class="close-btn" id="closeErrorBtn">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+
+            <!-- Dashboard Content -->
+            <div class="dashboard-grid hidden" id="dashboardContent">
+                
+                <!-- Main Card (Current Weather) -->
+                <div class="card weather-card-main">
+                    <div class="weather-main-info">
+                        <div class="weather-meta">
+                            <h2 class="city-name"><span id="cityName">London</span>, <span id="countryCode">GB</span></h2>
+                            <p class="current-date" id="currentDate">Friday, June 19</p>
+                            <p class="local-time">Local Time: <span id="localTime">19:04</span></p>
+                        </div>
+                        <div class="weather-temp-container">
+                            <div class="weather-icon-wrapper">
+                                <i id="mainWeatherIcon" class="weather-icon" data-lucide="sun"></i>
+                            </div>
+                            <div class="weather-temp">
+                                <span class="temp-val" id="currentTemp">24</span><span class="temp-unit">°C</span>
+                            </div>
+                        </div>
+                        <div class="weather-desc-container">
+                            <span class="weather-badge" id="weatherDesc">Clear Sky</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Weather Details Grid -->
+                <div class="details-grid">
+                    <!-- Card 1: Feels Like -->
+                    <div class="card detail-card">
+                        <div class="detail-icon-wrapper feels-like-bg">
+                            <i data-lucide="thermometer"></i>
+                        </div>
+                        <div class="detail-info">
+                            <span class="detail-label">Feels Like</span>
+                            <span class="detail-value"><span id="feelsLikeTemp">25</span>°</span>
+                        </div>
+                    </div>
+
+                    <!-- Card 2: Humidity -->
+                    <div class="card detail-card">
+                        <div class="detail-icon-wrapper humidity-bg">
+                            <i data-lucide="droplets"></i>
+                        </div>
+                        <div class="detail-info">
+                            <span class="detail-label">Humidity</span>
+                            <span class="detail-value"><span id="humidityVal">62</span>%</span>
+                        </div>
+                    </div>
+
+                    <!-- Card 3: Wind -->
+                    <div class="card detail-card">
+                        <div class="detail-icon-wrapper wind-bg">
+                            <i data-lucide="wind"></i>
+                        </div>
+                        <div class="detail-info">
+                            <span class="detail-label">Wind Speed</span>
+                            <span class="detail-value"><span id="windSpeedVal">4.2</span> <span class="wind-unit">m/s</span></span>
+                            <span class="detail-subtext" id="windDirection">NE</span>
+                        </div>
+                    </div>
+
+                    <!-- Card 4: Pressure -->
+                    <div class="card detail-card">
+                        <div class="detail-icon-wrapper pressure-bg">
+                            <i data-lucide="compass"></i>
+                        </div>
+                        <div class="detail-info">
+                            <span class="detail-label">Pressure</span>
+                            <span class="detail-value"><span id="pressureVal">1013</span> hPa</span>
+                        </div>
+                    </div>
+
+                    <!-- Card 5: Cloud Cover -->
+                    <div class="card detail-card">
+                        <div class="detail-icon-wrapper cloud-bg">
+                            <i data-lucide="cloud"></i>
+                        </div>
+                        <div class="detail-info">
+                            <span class="detail-label">Cloud Cover</span>
+                            <span class="detail-value"><span id="cloudCoverVal">15</span>%</span>
+                        </div>
+                    </div>
+
+                    <!-- Card 6: Precipitation -->
+                    <div class="card detail-card">
+                        <div class="detail-icon-wrapper precip-bg">
+                            <i data-lucide="cloud-rain"></i>
+                        </div>
+                        <div class="detail-info">
+                            <span class="detail-label">Precipitation</span>
+                            <span class="detail-value"><span id="precipVal">0.0</span> mm</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5-Day Forecast -->
+                <section class="forecast-section card">
+                    <h3 class="section-title"><i data-lucide="calendar"></i> 5-Day Forecast</h3>
+                    <div class="forecast-row" id="forecastRow">
+                        <!-- Forecast items generated dynamically by JS -->
+                    </div>
+                </section>
+
+            </div>
+
+            <!-- Welcome / Empty State -->
+            <div class="welcome-container" id="welcomeState">
+                <i data-lucide="cloud-sun" class="welcome-icon"></i>
+                <h2>Welcome to SkyFlow</h2>
+                <p>Search for a city above or use your current location to discover the live weather conditions, 5-day forecast, and more.</p>
+                <div class="popular-cities">
+                    <p class="popular-title">Try searching for:</p>
+                    <div class="popular-chips">
+                        <button class="popular-chip" data-city="Paris">Paris</button>
+                        <button class="popular-chip" data-city="New York">New York</button>
+                        <button class="popular-chip" data-city="Tokyo">Tokyo</button>
+                        <button class="popular-chip" data-city="Sydney">Sydney</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal-overlay hidden" id="settingsModal">
+        <div class="modal card">
+            <div class="modal-header">
+                <h2><i data-lucide="settings"></i> API Configurations</h2>
+                <button class="icon-btn" id="closeSettingsBtn">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Weather Data Provider</label>
+                    <div class="api-toggle-group">
+                        <button class="api-option active" id="apiOptMeteo" data-provider="openmeteo">
+                            <strong>Open-Meteo</strong>
+                            <span>Free, No Key Required</span>
+                        </button>
+                        <button class="api-option" id="apiOptOwm" data-provider="openweathermap">
+                            <strong>OpenWeatherMap</strong>
+                            <span>API Key Required</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="form-group hidden" id="owmKeyGroup">
+                    <label for="owmApiKey" class="form-label">OpenWeatherMap API Key</label>
+                    <div class="input-with-icon">
+                        <i data-lucide="key" class="input-icon"></i>
+                        <input type="password" id="owmApiKey" placeholder="Enter your 32-character API key">
+                    </div>
+                    <p class="form-help">Don't have a key? Get one for free at <a href="https://openweathermap.org/" target="_blank" rel="noopener">openweathermap.org</a>.</p>
+                </div>
+
+                <div class="modal-actions">
+                    <button class="btn btn-secondary" id="cancelSettings">Cancel</button>
+                    <button class="btn btn-primary" id="saveSettings">Save Changes</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fullscreen Loading Spinner Overlay -->
+    <div class="loading-overlay hidden" id="loadingOverlay">
+        <div class="spinner-container">
+            <div class="spinner"></div>
+            <p>Gathering atmospheric details...</p>
+        </div>
+    </div>
+
+    <!-- Script Entrypoint -->
+    <script src="script.js"></script>
+</body>
+</html>
