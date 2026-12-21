@@ -18,7 +18,7 @@ It displays current weather conditions, a dynamic detailed metric grid, and a 5-
 - **Unit Toggle System**: Switch seamlessly between **Metric** (°C, meters per second) and **Imperial** (°F, miles per hour) systems. All calculations are performed instantly in the browser without making additional API calls.
 - **Recent Search History**: Saves the last 5 searched cities locally to let you check their weather in a single click.
 - **Geolocation Support**: Click the location pin button to geocode your current coordinates and fetch local weather instantly.
-- **Fully Responsive**: Optimized for seamless viewing on Mobile, Tablet, and Desktop viewports.
+- **Fully Responsive**: Optimized for seamless viewing on Mobile, Tablet, and Desktop viewports....
 
 ---
 
