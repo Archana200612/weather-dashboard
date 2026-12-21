@@ -1,6 +1,6 @@
 # SkyFlow — Real-Time Weather Dashboard
 
-SkyFlow is a modern, responsive, and feature-rich Real-Time Weather Dashboard built with vanilla HTML5, CSS3 (featuring premium glassmorphic visual styling), and modern ES6+ JavaScript.
+SkyFlow is a modern, responsive, and feature-rich Real-Time Weather Dashboard built with vanilla HTML5, CSS3 (featuring premium glassmorphic visual styling), and modern ES6+ JavaScript..   
 
 It displays current weather conditions, a dynamic detailed metric grid, and a 5-day forecast for any city worldwide, utilizing public REST APIs with instant caching and unit configurations.
 
