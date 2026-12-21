@@ -55,7 +55,9 @@ button,select,input{font:inherit;color:inherit}
 .hero{display:grid;grid-template-columns:1.25fr 1fr;gap:28px;align-items:center;padding:44px 4px 28px}
 .place{display:flex;align-items:center;gap:10px}
 .place h1{font-size:clamp(1.5rem,3.4vw,2.1rem);font-weight:700;letter-spacing:-.02em;line-height:1.15}
-.star{width:40px;height:40px}
+.place h1.long{font-size:clamp(1.25rem,2.6vw,1.65rem)}
+.place>.i{align-self:flex-start;margin-top:.45em}
+.star{width:40px;height:40px;flex:none}
 .star.on svg{fill:var(--acc);stroke:var(--acc)}
 .hero,.brand{text-shadow:0 1px 14px rgba(0,0,0,.3)}
 .hero .glass{text-shadow:none}
@@ -179,14 +181,15 @@ function wx(c,night){
   if(night&&(r[1]==="sun"||r[1]==="part"))r=[r[0],r[1]==="sun"?"moon":"cloud",r[2]];
   return r;
 }
-let F=store.get("sf_unit",null);if(F===null)F=(navigator.language||"").toLowerCase()==="en-us";
+let pref=store.get("sf_unit",null),F=pref===null?false:pref;
+const FC=["United States","United States of America","USA","Bahamas","Belize","Cayman Islands","Liberia","Palau"];
 let place=store.get("sf_place",{name:"Chennai",admin:"Tamil Nadu",country:"India",lat:13.0827,lon:80.2707}),favs=store.get("sf_favs",[]),data=null,demo=null;
 const T=c=>Math.round(F?c*9/5+32:c),label=p=>[p.name,p.admin,p.country].filter(Boolean).join(", ");
 const isFav=()=>favs.some(p=>p.lat===place.lat&&p.lon===place.lon);
 async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error("Request failed ("+r.status+")");return r.json()}
 const skeleton=()=>{$("#app").innerHTML='<div class="hero"><div class="sk" style="height:260px"></div><div class="sk" style="height:200px"></div></div><div class="tiles"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>'};
 async function load(p,silent){
-  place=p;store.set("sf_place",p);if(!silent)skeleton();
+  place=p;store.set("sf_place",p);if(pref===null)F=FC.includes(p.country);if(!silent)skeleton();
   try{
     const q="latitude="+p.lat+"&longitude="+p.lon;
     const [f,a]=await Promise.all([
@@ -230,7 +233,8 @@ function alerts(c,d,h,start,aq){
   if(c.apparent_temperature<=3)out.push(["warn","snow","Very cold","Feels like "+T(c.apparent_temperature)+"°. Wear warm layers."]);
   if(d.uv_index_max[0]>=11)out.push(["warn","sun","Extreme UV","Limit time in the sun and use SPF 50+."]);
   if(aq&&aq.us_aqi>150)out.push(["warn","pulse","Unhealthy air quality","AQI "+aq.us_aqi+". Limit outdoor activity and consider a mask."]);
-  if((d.wind_speed_10m_max[0]||0)>=50||c.wind_speed_10m>=50)out.push(["warn","wind","Strong winds","Gusts up to "+Math.round(Math.max(d.wind_speed_10m_max[0]||0,c.wind_speed_10m))+" km/h. Secure loose items."]);
+  const wm=(d.wind_speed_10m_max&&d.wind_speed_10m_max[0])||0;
+  if(wm>=50||c.wind_speed_10m>=50)out.push(["warn","wind","Strong winds","Gusts up to "+Math.round(Math.max(wm,c.wind_speed_10m))+" km/h. Secure loose items."]);
   return out;
 }
 const tile=(ic,title,body)=>'<div class="glass card"><h2>'+svg(ic,18)+title+'</h2>'+body+'</div>';
@@ -255,7 +259,7 @@ function render(){
     const l=(d.temperature_2m_min[i]-gmin)/(gmax-gmin||1)*100,r=(d.temperature_2m_max[i]-gmin)/(gmax-gmin||1)*100,p=d.precipitation_probability_max[i]||0;
     return '<div class="day"><b>'+(i?new Date(t+"T12:00").toLocaleDateString("en-IN",{weekday:"short",day:"numeric"}):"Today")+'</b>'+svg(wx(d.weather_code[i],false)[1],24)+'<div class="rg"><span>'+T(d.temperature_2m_min[i])+'°</span><div class="rail"><i style="left:'+l+'%;right:'+(100-r)+'%"></i></div><span style="text-align:left">'+T(d.temperature_2m_max[i])+'°</span></div></div>'}).join("");
   $("#app").innerHTML=
-  '<section class="hero"><div><div class="place">'+svg("pin",22)+'<h1>'+esc(place.name)+'</h1><button class="ibtn star'+(isFav()?" on":"")+'" id="star" aria-label="'+(isFav()?"Remove from saved cities":"Save this city")+'" aria-pressed="'+isFav()+'">'+svg("star",20)+'</button></div>'+
+  '<section class="hero"><div><div class="place">'+svg("pin",22)+'<h1 class="'+(place.name.length>22?"long":"")+'">'+esc(place.name)+'</h1><button class="ibtn star'+(isFav()?" on":"")+'" id="star" aria-label="'+(isFav()?"Remove from saved cities":"Save this city")+'" aria-pressed="'+isFav()+'">'+svg("star",20)+'</button></div>'+
   '<p class="meta">'+(esc([place.admin,place.country].filter(Boolean).join(", "))||"")+(place.admin||place.country?" · ":"")+now.toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long"})+' · Local time '+now.toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",hour12:false})+'</p>'+
   '<div class="big"><div class="deg">'+T(c.temperature_2m)+'<sup>°'+(F?"F":"C")+'</sup></div>'+svg(ik,84,1.2)+'</div>'+
   '<p class="cond">'+desc+'</p><p class="meta">Feels like '+T(c.apparent_temperature)+'° · High '+T(d.temperature_2m_max[0])+'° · Low '+T(d.temperature_2m_min[0])+'°</p></div>'+
@@ -287,7 +291,7 @@ $("#favs").addEventListener("click",e=>{
 });
 $("#favs").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.classList.contains("chip"))load(favs[+e.target.dataset.i])});
 $("#app").addEventListener("click",e=>{if(e.target.closest("#star"))toggleFav()});
-const setUnit=v=>{F=v;store.set("sf_unit",F);$("#uc").setAttribute("aria-pressed",!F);$("#uf").setAttribute("aria-pressed",F);if(data)render()};
+const setUnit=v=>{F=v;pref=v;store.set("sf_unit",F);$("#uc").setAttribute("aria-pressed",!F);$("#uf").setAttribute("aria-pressed",F);if(data)render()};
 $("#uc").onclick=()=>setUnit(false);$("#uf").onclick=()=>setUnit(true);
 $("#prev").onchange=e=>{const k=e.target.value;demo=k==="live"?null:{kind:k==="night"?"clear":k,night:k==="night",code:{clear:0,night:0,cloud:3,rain:63,storm:95,snow:73}[k]};if(data)render()};
 $("#loc").innerHTML=svg("pin",20);$("#ref").innerHTML=svg("refresh",20);
