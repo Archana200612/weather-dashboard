@@ -6,6 +6,9 @@
 <title>SkyFlow – Live weather, air quality and forecast</title>
 <meta name="description" content="SkyFlow: live weather with animated skies, hourly and 7-day forecast, air quality and practical daily advice for any city.">
 <meta name="theme-color" content="#1b6fd1">
+<meta property="og:title" content="SkyFlow – Live weather with animated skies">
+<meta property="og:description" content="Hourly and 7-day forecast, air quality, alerts and daily advice for any city, area or village.">
+<meta property="og:type" content="website">
 <link rel="icon" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -77,6 +80,13 @@ button,select,input{font:inherit;color:inherit}
 .bar.g u{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #0d2040;transform:translate(-50%,-50%)}
 .windrow{display:flex;align-items:center;gap:14px}
 .compass{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;border:1px solid var(--edge)}
+.alerts{display:grid;gap:10px;margin-bottom:6px}
+.alert{display:flex;gap:14px;align-items:center;padding:14px 18px;border-radius:16px;border:1px solid var(--edge);border-left:6px solid #4dabf7;background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);font-weight:500}
+.alert b{display:block;font-weight:700}
+.alert.warn{border-left-color:#ffa94d}
+.alert.severe{border-left-color:#ff6b6b;background:rgba(120,20,30,.35)}
+.spin svg{animation:sp .8s linear}
+@keyframes sp{to{transform:rotate(360deg)}}
 .sec{margin-top:26px}
 .sec>h2{font-size:1.05rem;font-weight:700;margin-bottom:12px}
 .hours{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.3) transparent}
@@ -115,10 +125,12 @@ button,select,input{font:inherit;color:inherit}
 </head>
 <body class="clear">
 <canvas id="fx" aria-hidden="true"></canvas>
+<noscript><p style="position:relative;z-index:2;padding:40px;text-align:center">SkyFlow needs JavaScript to show live weather. Please enable it in your browser.</p></noscript>
 <div class="wrap">
   <header class="top">
     <div class="brand"><img src="logo.png" alt="" onerror="this.style.display='none'">SkyFlow</div>
     <div class="tools">
+      <button class="ibtn" id="ref" aria-label="Refresh weather" title="Refresh"></button>
       <button class="ibtn" id="loc" aria-label="Use my location" title="Use my location"></button>
       <div class="seg" role="group" aria-label="Temperature unit"><button id="uc" aria-pressed="true">°C</button><button id="uf" aria-pressed="false">°F</button></div>
     </div>
@@ -130,7 +142,7 @@ button,select,input{font:inherit;color:inherit}
   </header>
   <div class="favs" id="favs"></div>
   <main id="app" aria-live="polite"></main>
-  <p class="foot">Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. Built by Archana DV.</p>
+  <p class="foot"><span id="upd"></span>Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. Built by Archana DV.</p>
 </div>
 <label class="prev" for="prev">Preview sky
   <select id="prev"><option value="live">Live weather</option><option value="clear">Sunny</option><option value="night">Clear night</option><option value="cloud">Cloudy</option><option value="rain">Rain</option><option value="storm">Thunderstorm</option><option value="snow">Snow</option></select>
@@ -152,6 +164,7 @@ drop:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
 wind:'<path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8"/>',
 arrow:'<path d="M12 19V5M6 11l6-6 6 6"/>',
 pulse:'<path d="M3 12h4l2-6 4 12 2-6h6"/>',
+refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
 pin:'<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
 star:'<path d="M12 2l3 6.9 7.5.7-5.7 5 1.7 7.4L12 18l-6.5 4 1.7-7.4-5.7-5 7.5-.7z"/>',
 sunrise:'<path d="M12 3v4M4.9 8.9l1.4 1.4M19.1 8.9l-1.4 1.4M2 17h20M7 17a5 5 0 0 1 10 0"/>',
@@ -166,21 +179,23 @@ function wx(c,night){
   if(night&&(r[1]==="sun"||r[1]==="part"))r=[r[0],r[1]==="sun"?"moon":"cloud",r[2]];
   return r;
 }
-let F=store.get("sf_f",false),place=store.get("sf_place",{name:"Chennai",admin:"Tamil Nadu",country:"India",lat:13.0827,lon:80.2707}),favs=store.get("sf_favs",[]),data=null,demo=null;
+let F=store.get("sf_unit",null);if(F===null)F=(navigator.language||"").toLowerCase()==="en-us";
+let place=store.get("sf_place",{name:"Chennai",admin:"Tamil Nadu",country:"India",lat:13.0827,lon:80.2707}),favs=store.get("sf_favs",[]),data=null,demo=null;
 const T=c=>Math.round(F?c*9/5+32:c),label=p=>[p.name,p.admin,p.country].filter(Boolean).join(", ");
 const isFav=()=>favs.some(p=>p.lat===place.lat&&p.lon===place.lon);
 async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error("Request failed ("+r.status+")");return r.json()}
 const skeleton=()=>{$("#app").innerHTML='<div class="hero"><div class="sk" style="height:260px"></div><div class="sk" style="height:200px"></div></div><div class="tiles"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>'};
-async function load(p){
-  place=p;store.set("sf_place",p);skeleton();
+async function load(p,silent){
+  place=p;store.set("sf_place",p);if(!silent)skeleton();
   try{
     const q="latitude="+p.lat+"&longitude="+p.lon;
     const [f,a]=await Promise.all([
-      getJSON("https://api.open-meteo.com/v1/forecast?"+q+"&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure,is_day,precipitation,cloud_cover&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max&timezone=auto&forecast_days=7"),
+      getJSON("https://api.open-meteo.com/v1/forecast?"+q+"&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure,is_day,precipitation,cloud_cover&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max,wind_speed_10m_max&timezone=auto&forecast_days=7"),
       getJSON("https://air-quality-api.open-meteo.com/v1/air-quality?"+q+"&current=us_aqi,pm2_5&timezone=auto").catch(()=>null)
     ]);
     data={f,a};render();
   }catch(e){
+    if(silent)return;
     $("#app").innerHTML='<div class="state">'+svg("cloud",56,1.4)+'<h2>Couldn’t load the weather</h2><p>Check your internet connection and try again. If it keeps failing, search for another city.</p><button class="btn" id="retry">Try again</button></div>';
     $("#retry").onclick=()=>load(place);
   }
@@ -205,6 +220,19 @@ function advise(c,d,aq){
   if(!o.length)o.push("Comfortable conditions. A good day to be outside.");
   return o;
 }
+function alerts(c,d,h,start,aq){
+  const out=[],W=h.time.slice(start,start+24),ft=t=>{const x=+t.slice(11,13);return (x%12||12)+(x<12?" am":" pm")},rainy=[],storm=[];
+  W.forEach((t,i)=>{const code=h.weather_code[start+i],p=h.precipitation_probability[start+i]||0;if(code>=95)storm.push(i);else if(p>=70||[65,66,67,82].includes(code))rainy.push(i)});
+  const span=a=>ft(W[a[0]])+(a.length>1?" to "+ft(W[a[a.length-1]]):"");
+  if(storm.length)out.push(["severe","storm","Thunderstorm expected","Around "+span(storm)+". Stay indoors and keep away from open areas."]);
+  if(rainy.length)out.push(["warn","rain","Heavy rain likely","Around "+span(rainy)+". Allow extra travel time and carry an umbrella."]);
+  if(d.temperature_2m_max[0]>=38||c.apparent_temperature>=41)out.push(["severe","sun","Extreme heat","Feels like up to "+T(Math.max(c.apparent_temperature,d.temperature_2m_max[0]))+"°. Avoid the sun from 11 am to 4 pm and drink water often."]);
+  if(c.apparent_temperature<=3)out.push(["warn","snow","Very cold","Feels like "+T(c.apparent_temperature)+"°. Wear warm layers."]);
+  if(d.uv_index_max[0]>=11)out.push(["warn","sun","Extreme UV","Limit time in the sun and use SPF 50+."]);
+  if(aq&&aq.us_aqi>150)out.push(["warn","pulse","Unhealthy air quality","AQI "+aq.us_aqi+". Limit outdoor activity and consider a mask."]);
+  if((d.wind_speed_10m_max[0]||0)>=50||c.wind_speed_10m>=50)out.push(["warn","wind","Strong winds","Gusts up to "+Math.round(Math.max(d.wind_speed_10m_max[0]||0,c.wind_speed_10m))+" km/h. Secure loose items."]);
+  return out;
+}
 const tile=(ic,title,body)=>'<div class="glass card"><h2>'+svg(ic,18)+title+'</h2>'+body+'</div>';
 function render(){
   const {f,a}=data,c=f.current,d=f.daily,h=f.hourly;
@@ -215,6 +243,7 @@ function render(){
   const fmt=s=>new Date(s).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit",hour12:true});
   const aq=a&&a.current,ai=aq?aqiInfo(aq.us_aqi):null,uv=d.uv_index_max[0];
   const start=Math.max(0,h.time.indexOf(c.time.slice(0,13)+":00"));
+  const al=alerts(c,d,h,start,aq);
   const now=new Date(c.time),sr=new Date(d.sunrise[0]),ss=new Date(d.sunset[0]);
   const pct=Math.min(100,Math.max(0,(now-sr)/(ss-sr)*100));
   const dirs=["N","NE","E","SE","S","SW","W","NW"],dir=dirs[Math.round(c.wind_direction_10m/45)%8];
@@ -231,6 +260,7 @@ function render(){
   '<div class="big"><div class="deg">'+T(c.temperature_2m)+'<sup>°'+(F?"F":"C")+'</sup></div>'+svg(ik,84,1.2)+'</div>'+
   '<p class="cond">'+desc+'</p><p class="meta">Feels like '+T(c.apparent_temperature)+'° · High '+T(d.temperature_2m_max[0])+'° · Low '+T(d.temperature_2m_min[0])+'°</p></div>'+
   '<aside class="glass advice"><h2>Today’s advice</h2><ul>'+advise(c,d,aq).map(x=>"<li>"+esc(x)+"</li>").join("")+'</ul></aside></section>'+
+  (al.length?'<section class="alerts" aria-label="Weather alerts">'+al.map(x=>'<div class="alert '+x[0]+'" role="alert">'+svg(x[1],26)+'<div><b>'+x[2]+'</b>'+esc(x[3])+'</div></div>').join("")+'</section>':"")+
   '<section class="sec"><h2>Next 24 hours</h2><div class="hours">'+hrs+'</div></section>'+
   '<section class="tiles">'+
   tile("drop","Humidity",'<div class="v">'+c.relative_humidity_2m+'<small>%</small></div><div class="bar"><i style="width:'+c.relative_humidity_2m+'%"></i></div><p>'+(c.relative_humidity_2m>75?"Muggy":c.relative_humidity_2m<30?"Dry":"Comfortable")+' · Pressure '+Math.round(c.surface_pressure)+' hPa</p>')+
@@ -240,6 +270,7 @@ function render(){
   tile("rain","Rain and clouds",'<div class="v">'+(d.precipitation_probability_max[0]||0)+'<small>% chance</small></div><div class="bar"><i style="width:'+c.cloud_cover+'%"></i></div><p>Cloud cover '+c.cloud_cover+'% · Rain now '+c.precipitation+' mm</p>')+
   tile("sunrise","Sunrise and sunset",'<div class="v" style="font-size:1.4rem">'+fmt(d.sunrise[0])+' <small>to</small> '+fmt(d.sunset[0])+'</div><div class="bar"><i style="width:'+pct+'%"></i></div><p>'+(pct<=0?"Before sunrise":pct>=100?"After sunset":Math.round(pct)+"% of daylight passed")+'</p>')+
   '</section><section class="sec"><h2>7-day forecast</h2><div class="glass days">'+days+'</div></section>';
+  $("#upd").textContent="Updated "+new Date().toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit",hour12:true})+" · ";
   $("#uc").setAttribute("aria-pressed",!F);$("#uf").setAttribute("aria-pressed",F);
   document.title=T(c.temperature_2m)+"°"+(F?"F":"C")+" in "+place.name+" · SkyFlow";
 }
@@ -256,10 +287,12 @@ $("#favs").addEventListener("click",e=>{
 });
 $("#favs").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.classList.contains("chip"))load(favs[+e.target.dataset.i])});
 $("#app").addEventListener("click",e=>{if(e.target.closest("#star"))toggleFav()});
-const setUnit=v=>{F=v;store.set("sf_f",F);$("#uc").setAttribute("aria-pressed",!F);$("#uf").setAttribute("aria-pressed",F);if(data)render()};
+const setUnit=v=>{F=v;store.set("sf_unit",F);$("#uc").setAttribute("aria-pressed",!F);$("#uf").setAttribute("aria-pressed",F);if(data)render()};
 $("#uc").onclick=()=>setUnit(false);$("#uf").onclick=()=>setUnit(true);
 $("#prev").onchange=e=>{const k=e.target.value;demo=k==="live"?null:{kind:k==="night"?"clear":k,night:k==="night",code:{clear:0,night:0,cloud:3,rain:63,storm:95,snow:73}[k]};if(data)render()};
-$("#loc").innerHTML=svg("pin",20);
+$("#loc").innerHTML=svg("pin",20);$("#ref").innerHTML=svg("refresh",20);
+$("#ref").onclick=()=>{const b=$("#ref");b.classList.add("spin");load(place,true).finally(()=>b.classList.remove("spin"))};
+setInterval(()=>{if(!document.hidden&&data)load(place,true)},600000);
 
 async function geo(v){
   try{
