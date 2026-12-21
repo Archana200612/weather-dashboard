@@ -69,3 +69,6 @@ To switch the weather data engine to OpenWeatherMap:
 5. Select **OpenWeatherMap**.
 6. Paste your API key in the input box and click **Save Changes**.
 7. SkyFlow will now pull all weather conditions using your key. To switch back, simply reopen settings and select **Open-Meteo**.
+
+
+
